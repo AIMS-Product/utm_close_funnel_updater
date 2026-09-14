@@ -377,9 +377,25 @@ def main() -> int:
     # in close.search_contacts() and breaking out of the loop below as soon as
     # a contact older than LOOKBACK_DAYS appears.
     search_terms = sorted(combined_source_map.keys())
-    query = " OR ".join(
+    utm_or_clause = " OR ".join(
         f'custom.{utm_source_field}:"{term}"' for term in search_terms
     )
+    query = f"({utm_or_clause})"
+
+    # Exclude contacts whose LEAD has a BTC Business Line in the block list.
+    # Prevents bulk imports of unrelated business lines (e.g., TLG) from
+    # flooding the search with fuzzy-tokenized false positives. Server-side
+    # filter — Close does the work before results reach us.
+    btc_field = config.CLOSE_FIELDS["lead"]["btc_business_line"]
+    exclusions = []
+    for excluded_value in config.EXCLUDE_BTC_BUSINESS_LINES:
+        if excluded_value:
+            exclusions.append(f'-lead.custom.{btc_field}:"{excluded_value}"')
+    if exclusions:
+        query = f"{query} AND {' AND '.join(exclusions)}"
+        log.info("Excluding contacts whose lead has BTC Business Line in: %s",
+                 config.EXCLUDE_BTC_BUSINESS_LINES)
+
     log.info("Close query (%d source terms, sorted -date_updated): %s",
              len(search_terms), query)
 
@@ -391,6 +407,26 @@ def main() -> int:
     try:
         for c in cli.search_contacts(query, contact_fields):
             stats["contacts_scanned"] += 1
+
+            # Safety cap: if we've scanned 5000 contacts without hitting the
+            # 7-day cutoff, something upstream is flooding the recent window
+            # (mass import, automation batch-update, etc.). Bail out gracefully
+            # rather than paginating until Close 400s at its ~10-15k skip cap.
+            # We continue to Step 3b + Step 4 with whatever we've collected.
+            if stats["contacts_scanned"] >= 5000:
+                log.warning(
+                    "Reached safety cap of 5000 contacts scanned without hitting "
+                    "the %d-day lookback cutoff. Something upstream is flooding "
+                    "the recent window with matching utm_source values. Stopping "
+                    "the contact scan and continuing with what we have.",
+                    config.LOOKBACK_DAYS,
+                )
+                stats["notes"] = (
+                    f"Contact scan capped at 5000; results incomplete "
+                    f"(loop cap hit before {config.LOOKBACK_DAYS}-day cutoff)"
+                )
+                break
+
             date_for_filter = c.get("date_updated") or c.get("date_created")
             if not matcher.is_recent(date_for_filter, config.LOOKBACK_DAYS):
                 # Sorted desc — every subsequent contact is also older. Done.
@@ -424,12 +460,18 @@ def main() -> int:
             c["_funnel"] = funnel
             leads_to_process[lead_id].append(c)
     except Exception as e:
-        log.exception("Failed during contact search")
+        # Do NOT hard-fail the whole run. Log the error, note it in the run
+        # log, and continue to Step 3b + Step 4 with whatever contacts we
+        # scanned before the failure. A partial run is far more useful than
+        # zero. If Step 3 fails, the Resource Tag pass and the funnel writes
+        # for already-collected leads still fire.
+        log.exception(
+            "Contact search failed mid-scan after %d contacts — "
+            "continuing with partial results",
+            stats["contacts_scanned"],
+        )
         stats["errors"] += 1
-        stats["notes"] = f"Contact search failed: {e}"
-        stats["duration_sec"] = int(time.time() - start)
-        sheets.append_run_log(sheet, stats)
-        return 1
+        stats["notes"] = f"Contact search failed after {stats['contacts_scanned']} contacts: {e}"
 
     if stats["contacts_false_positive"] > 0:
         log.warning(
