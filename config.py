@@ -11,6 +11,7 @@ CLOSE_FIELDS = {
         "funnel_name": "cf_xqDQE8fkPsWa0RNEve7hcaxKblCe6489XeZGRDzyPdX",
         "setter_name": "cf_vz6kNiu4ItFxRA8Y9HKlWIoQMq3TsdaQqKekQ2YuxVk",
         "resource_tag": "cf_PWAGlTAxZ62ybFh01xcEzVl0RHw6KUXHp4g4YFb2PgT",
+        "btc_business_line": "cf_aJlNlilQZIgLLuhcymNN8fiOzewnFxrbWjLZFPmsucO",
     },
     "contact": {
         "utm_source":   "cf_HA1ayKpXNvIKtmfTfLKWTZoEdBrpq5M35d19GinU5on",
@@ -55,6 +56,21 @@ REQUIRED_HEADERS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"]
 # Only process contacts updated within this many days.
 # 7 is sufficient given typical booking windows of 2–5 days.
 LOOKBACK_DAYS = 7
+
+# BTC Business Line values to EXCLUDE from all Close searches. Used to keep
+# unrelated bulk imports (other product lines, cold outreach lists) from
+# flooding the utm_source and Resource Tag scans — Close's search is fuzzy
+# and returns matches on tokenized substrings across the whole contact
+# record, so a 15k contact import can produce thousands of false positives
+# even without any utm_source set.
+#
+# Applied as a negation clause on the CONTACT search using the lead-level
+# BTC Business Line custom field: `-lead.custom.cf_XXX:"value"`.
+#
+# Exact string match (case-sensitive). Leave empty to disable filtering.
+EXCLUDE_BTC_BUSINESS_LINES = [
+    "The Land Geek (TLG)",
+]
 
 # Abort the run if the source tab's row count drops by more than this fraction
 # compared to the most recent successful run (catches broken IMPORTRANGE).
@@ -101,6 +117,7 @@ SIMPLE_SOURCE_MAPPINGS = {
     "mike-x":           "X",
     "chatbot":          "Website",
     "ghl":              "GoHighLevel",
+    "google":           "Google Ads",
 }
 
 # Some integrations stuff the entire UTM query string into the utm_source
@@ -129,6 +146,7 @@ MALFORMED_SOURCE_PREFIXES = {
     "mike-x":           "X",
     "chatbot":          "Website",
     "ghl":              "GoHighLevel",
+    "google":           "Google Ads",
 }
 
 # -----------------------------------------------------------------------------
