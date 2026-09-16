@@ -103,7 +103,7 @@ SIMPLE_SOURCE_MAPPINGS = {
     "li":               "Linkedin",
     "internal-webinar": "Internal Webinar",
     "meta":             "Meta Ads",
-    "newsletter":       "VSL",
+    "newsletter":       "Mike Newsletter",
     "tiktok":           "TikTok",
     "ak-ig":            "Anthony IG",
     "anthony-ig":       "Anthony IG",
@@ -132,7 +132,7 @@ MALFORMED_SOURCE_PREFIXES = {
     "x-twitter":        "X",
     "internal-webinar": "Internal Webinar",
     "meta":             "Meta Ads",
-    "newsletter":       "VSL",
+    "newsletter":       "Mike Newsletter",
     "tiktok":           "TikTok",
     "ak-ig":            "Anthony IG",
     "anthony-ig":       "Anthony IG",
@@ -218,6 +218,7 @@ UTM_MEDIUM_TO_SETTER = {
 # field, not a choices field.
 RESOURCE_TAG_TO_FUNNEL = {
     "website-application": "Website",
+    "newsletter":          "Mike Newsletter",
 }
 
 # -----------------------------------------------------------------------------
