@@ -118,6 +118,8 @@ SIMPLE_SOURCE_MAPPINGS = {
     "chatbot":          "Website",
     "ghl":              "GoHighLevel",
     "google":           "Google Ads",
+    "instantly":        "Reactivation Email",
+    "activecampaign":   "Reactivation Email",
 }
 
 # Some integrations stuff the entire UTM query string into the utm_source
@@ -147,6 +149,8 @@ MALFORMED_SOURCE_PREFIXES = {
     "chatbot":          "Website",
     "ghl":              "GoHighLevel",
     "google":           "Google Ads",
+    "instantly":        "Reactivation Email",
+    "activecampaign":   "Reactivation Email",
 }
 
 # -----------------------------------------------------------------------------
