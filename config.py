@@ -96,6 +96,7 @@ INTEGRITY_FAIL_VALUES = {"#REF!", "#ERROR!", "#N/A", "Loading...", "#NAME?", "#V
 # Keys MUST be lowercase. Values are the exact funnel name written to Close.
 SIMPLE_SOURCE_MAPPINGS = {
     "instagram":        "Instagram",
+    "facebook":         "Facebook",
     "x":                "X",
     "twitter":          "X",
     "x-twitter":        "X",
@@ -129,6 +130,7 @@ SIMPLE_SOURCE_MAPPINGS = {
 MALFORMED_SOURCE_PREFIXES = {
     "youtube":          "YouTube",
     "instagram":        "Instagram",
+    "facebook":         "Facebook",
     "linkedin":         "Linkedin",
     "twitter":          "X",
     "x-twitter":        "X",
@@ -163,6 +165,15 @@ MALFORMED_SOURCE_PREFIXES = {
 #
 # Both keys are case-insensitive (normalized to lowercase + stripped).
 SOURCE_MEDIUM_OVERRIDES = {
+    "facebook": dict.fromkeys(
+        (
+            "cpc", "ppc", "paid", "paidsearch", "paid-search", "paid_search",
+            "paid search", "paidsocial", "paid-social", "paid_social",
+            "paid social", "socialpaid", "social-paid", "social_paid",
+            "social paid", "display", "pmax",
+        ),
+        "Meta Ads",
+    ),
     "instagram": {
         "organic-social": "Anthony IG",
     },

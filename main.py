@@ -5,6 +5,7 @@ import sys
 import time
 from collections import defaultdict
 from datetime import datetime, timezone
+from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
 import close
@@ -45,6 +46,14 @@ def _classify_source(value, medium_value, source_map: dict[str, str]) -> str | N
     # Malformed-prefix fallback: e.g. "linkedin&utm_medium=..." → LinkedIn
     for prefix, funnel in config.MALFORMED_SOURCE_PREFIXES.items():
         if v.startswith(prefix + "&") or v.startswith(prefix + "?"):
+            if prefix == "facebook":
+                # Paid Facebook tags also appear with the query embedded in source.
+                embedded = parse_qs(v[len(prefix) + 1:]).get("utm_medium", [])
+                overrides = config.SOURCE_MEDIUM_OVERRIDES[prefix]
+                for medium in [medium_value, *embedded]:
+                    override = overrides.get(matcher.normalize(medium))
+                    if override:
+                        return override
             return funnel
     return None
 
